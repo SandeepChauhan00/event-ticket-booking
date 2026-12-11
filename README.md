@@ -37,7 +37,11 @@ create, update, delete events and add seats.
 
 ## Screenshots
 
-<!-- Add screenshots here before submission: login, events + search, booking, my bookings, admin. -->
+![Login](docs/screenshots/login.png)
+![Events and search](docs/screenshots/events.jpg)
+![My bookings](docs/screenshots/my-bookings.jpg)
+![Admin panel](docs/screenshots/admin.jpg)
+![Add event](docs/screenshots/admin-create.jpg)
 
 ## What it does
 
