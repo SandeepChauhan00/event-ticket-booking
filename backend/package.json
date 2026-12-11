@@ -4,11 +4,11 @@
   "description": "Event Ticket Booking System API",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
     "test": "jest --runInBand",
     "test:coverage": "jest --runInBand --coverage",
-    "seed:admin": "node src/seedAdmin.js",
-    "seed:events": "node src/seedEvents.js"
+    "seed:admin": "node --env-file-if-exists=.env src/seedAdmin.js",
+    "seed:events": "node --env-file-if-exists=.env src/seedEvents.js"
   },
   "engines": {
     "node": ">=20"
@@ -27,6 +27,9 @@
     "supertest": "^7.0.0"
   },
   "jest": {
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/tests/setup.js"
+    ]
   }
 }

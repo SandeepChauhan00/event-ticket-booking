@@ -5,7 +5,7 @@ const { createUserRepository } = require('./repositories/userRepository');
 const { createAuthService } = require('./services/authService');
 const { createAuthController } = require('./controllers/authController');
 const { createAuthRoutes } = require('./routes/authRoutes');
-const { errorHandler } = require('./middleware/errorHandler');
+const { errorHandler, httpError } = require('./middleware/errorHandler');
 const { createEventRepository } = require('./repositories/eventRepository');
 const { createEventService } = require('./services/eventService');
 const { createEventController } = require('./controllers/eventController');
@@ -25,6 +25,7 @@ function createApp(db) {
   app.use('/api/events', createEventRoutes(createEventController(createEventService(createEventRepository(db)))));
   app.use('/api', createBookingRoutes(createBookingController(createBookingService(createBookingRepository(db)))));
   app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok' }));
+  app.use((req,res,next)=>next(httpError(404,'NOT_FOUND','Route not found.')));
   app.use(errorHandler);
   return app;
 }

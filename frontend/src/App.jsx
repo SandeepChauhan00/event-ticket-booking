@@ -4,7 +4,8 @@ import { api, formatPrice } from './api.js';
 export default function App() {
   const [user, setUser] = useState(() => JSON.parse(localStorage.getItem('user') || 'null'));
   const [events, setEvents] = useState([]);
-  const [filters, setFilters] = useState({ name: '', venue: '', category: '', min_price: '', max_price: '' });
+  const [filters, setFilters] = useState({ name: '', venue: '', category: '', min_price: '', max_price: '', from: '', to: '' });
+  const [bookingId, setBookingId] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [mode, setMode] = useState('login');
   const [error, setError] = useState('');
@@ -16,7 +17,12 @@ export default function App() {
   const [editingId, setEditingId] = useState(null);
 
   const load = async (f = filters) => {
-    const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v !== ''));
+    const params = { ...f };
+    if (params.min_price !== '') params.min_price = Math.round(Number(params.min_price) * 100);
+    if (params.max_price !== '') params.max_price = Math.round(Number(params.max_price) * 100);
+    if (params.from) params.from = new Date(params.from + 'T00:00:00').toISOString();
+    if (params.to) params.to = new Date(params.to + 'T23:59:59.999').toISOString();
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== ''));
     const data = await api(q.toString() ? `/api/events/search?${q}` : '/api/events');
     setEvents(data.events);
   };
@@ -32,13 +38,14 @@ export default function App() {
   };
   const loadBookings = async () => { const d = await api('/api/bookings/me'); setBookings(d.bookings); };
   const book = async (event) => {
+    if (bookingId) return; setBookingId(event.id);
     setError(''); setNotice('');
     try {
       const tickets = Number(ticketCounts[event.id] || 1);
       const d = await api(`/api/events/${event.id}/book`, { method:'POST', body: JSON.stringify({ tickets }) });
       setNotice(`Booked ${tickets} ticket(s) for ${event.name}. Total ${formatPrice(d.booking.total_price)}.`);
       await load();
-    } catch(e){ setError(e.message); }
+    } catch(e){ setError(e.message); } finally { setBookingId(null); }
   };
   const cancel = async (id) => {
     setError(''); setNotice('');
@@ -69,7 +76,7 @@ export default function App() {
     try { await api(`/api/events/${event.id}/add-seats`, { method:'POST', body: JSON.stringify({ seats }) }); setNotice('Seats added.'); await load(); }
     catch(e){ setError(e.message); }
   };
-  const logout = () => { localStorage.removeItem('token'); localStorage.removeItem('user'); setUser(null); setEvents([]); };
+  const logout = () => { localStorage.removeItem('token'); localStorage.removeItem('user'); setUser(null); setEvents([]); setBookings([]); setView('events'); setForm({name:'',email:'',password:''}); setFilters({name:'',venue:'',category:'',min_price:'',max_price:'',from:'',to:''}); setTicketCounts({}); setError(''); setNotice(''); setEditingId(null); };
 
   if (!user) return (
     <main className="min-h-screen bg-slate-950 text-white grid place-items-center p-6">
@@ -100,11 +107,13 @@ export default function App() {
         <button onClick={logout} className="border border-slate-700 rounded-lg px-4 py-2 hover:border-amber-400 hover:text-amber-300 transition">Logout</button>
       </header>
       <section className="max-w-6xl mx-auto px-6">
-        <form onSubmit={(e)=>{e.preventDefault(); load().catch((err)=>setError(err.message));}} className="grid md:grid-cols-5 gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <form onSubmit={(e)=>{e.preventDefault(); load().catch((err)=>setError(err.message));}} className="grid md:grid-cols-4 gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
           {['name','venue','category'].map((f)=><input key={f} placeholder={f[0].toUpperCase()+f.slice(1)} className="rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={filters[f]} onChange={(e)=>setFilters({...filters,[f]:e.target.value})} />)}
-          <input type="number" min="0" placeholder="Min price (paise)" className="rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={filters.min_price} onChange={(e)=>setFilters({...filters,min_price:e.target.value})} />
-          <div className="flex gap-2"><input type="number" min="0" placeholder="Max price (paise)" className="w-full rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={filters.max_price} onChange={(e)=>setFilters({...filters,max_price:e.target.value})} />
+          <input type="number" min="0" placeholder="Min price (₹)" className="rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={filters.min_price} onChange={(e)=>setFilters({...filters,min_price:e.target.value})} />
+          <div className="flex gap-2"><input type="number" min="0" placeholder="Max price (₹)" className="w-full rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={filters.max_price} onChange={(e)=>setFilters({...filters,max_price:e.target.value})} />
           <button className="bg-amber-400 text-slate-950 font-bold rounded-lg px-4 hover:bg-amber-300 transition">Search</button></div>
+          <label className="text-slate-400 text-sm">From date<input type="date" className="mt-1 w-full rounded-lg bg-slate-800 p-3 text-white outline-none focus:ring-2 ring-amber-400" value={filters.from} onChange={(e)=>setFilters({...filters,from:e.target.value})} /></label>
+          <label className="text-slate-400 text-sm">To date<input type="date" className="mt-1 w-full rounded-lg bg-slate-800 p-3 text-white outline-none focus:ring-2 ring-amber-400" value={filters.to} onChange={(e)=>setFilters({...filters,to:e.target.value})} /></label>
         </form>
         {error && <p className="mt-4 text-red-300">{error}</p>}
         {notice && <p className="mt-4 text-emerald-300">{notice}</p>}
@@ -119,14 +128,14 @@ export default function App() {
               <div className="flex gap-2 mt-4">
                 <input type="number" min="1" value={ticketCounts[event.id] || 1} onChange={(e)=>setTicketCounts({...ticketCounts,[event.id]:e.target.value})}
                   className="w-20 rounded-lg bg-slate-800 p-2 outline-none focus:ring-2 ring-amber-400" aria-label="Tickets" />
-                <button disabled={event.seats_available===0 || new Date(event.start_time) <= new Date()} onClick={()=>book(event)}
+                <button disabled={bookingId===event.id || event.seats_available===0 || new Date(event.start_time) <= new Date()} onClick={()=>book(event)}
                   className="flex-1 bg-amber-400 text-slate-950 font-bold rounded-lg p-2 hover:bg-amber-300 transition disabled:opacity-40 disabled:cursor-not-allowed">
                   {event.seats_available===0 ? 'Sold Out' : 'Book'}
                 </button>
               </div>
               {user.role==='admin' && view==='admin' && (
                 <div className="flex gap-2 mt-3">
-                  <button onClick={()=>{setEditingId(event.id); setEventForm({code:event.code,name:event.name,venue:event.venue,category:event.category,start_time:event.start_time.slice(0,16),ticket_price:event.ticket_price/100,seats_available:event.seats_available});}} className="flex-1 border border-slate-700 rounded-lg p-2 hover:border-amber-400 transition">Edit</button>
+                  <button onClick={()=>{setEditingId(event.id); setEventForm({code:event.code,name:event.name,venue:event.venue,category:event.category,start_time:new Date(new Date(event.start_time).getTime() - new Date(event.start_time).getTimezoneOffset()*60000).toISOString().slice(0,16),ticket_price:event.ticket_price/100,seats_available:event.seats_available});}} className="flex-1 border border-slate-700 rounded-lg p-2 hover:border-amber-400 transition">Edit</button>
                   <button onClick={()=>addSeats(event)} className="flex-1 border border-slate-700 rounded-lg p-2 hover:border-amber-400 transition">Add Seats</button>
                   <button onClick={()=>deleteEvent(event.id)} className="flex-1 border border-red-500/50 text-red-300 rounded-lg p-2 hover:bg-red-500/10 transition">Delete</button>
                 </div>
@@ -158,7 +167,8 @@ export default function App() {
             </select>
             <input required type="datetime-local" className="rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={eventForm.start_time} onChange={(e)=>setEventForm({...eventForm,start_time:e.target.value})} />
             <input required type="number" min="0" step="0.01" placeholder="Price (₹)" className="rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={eventForm.ticket_price} onChange={(e)=>setEventForm({...eventForm,ticket_price:e.target.value})} />
-            <input required type="number" min="0" placeholder="Seats" className="rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={eventForm.seats_available} onChange={(e)=>setEventForm({...eventForm,seats_available:e.target.value})} />
+            {!editingId && <input required type="number" min="0" placeholder="Seats" className="rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={eventForm.seats_available} onChange={(e)=>setEventForm({...eventForm,seats_available:e.target.value})} />}
+            {editingId && <p className="text-slate-400 text-sm self-center">Seats change only via Add Seats, booking, or cancellation.</p>}
             <button className="bg-amber-400 text-slate-950 font-bold rounded-lg p-3 hover:bg-amber-300 transition">{editingId ? 'Update' : 'Create'} Event</button>
           </form>
         )}

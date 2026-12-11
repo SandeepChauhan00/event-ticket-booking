@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { httpError } = require('./errorHandler');
-const SECRET = () => process.env.JWT_SECRET || 'dev-only-secret-change-in-env';
+const SECRET = () => { if (process.env.JWT_SECRET) return process.env.JWT_SECRET; if (process.env.NODE_ENV === 'test') return 'test-only-secret'; throw new Error('JWT_SECRET must be set in backend/.env'); };
 function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
