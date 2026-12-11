@@ -10,6 +10,10 @@ const { createEventRepository } = require('./repositories/eventRepository');
 const { createEventService } = require('./services/eventService');
 const { createEventController } = require('./controllers/eventController');
 const { createEventRoutes } = require('./routes/eventRoutes');
+const { createBookingRepository } = require('./repositories/bookingRepository');
+const { createBookingService } = require('./services/bookingService');
+const { createBookingController } = require('./controllers/bookingController');
+const { createBookingRoutes } = require('./routes/bookingRoutes');
 
 function createApp(db) {
   const app = express();
@@ -19,6 +23,7 @@ function createApp(db) {
   const authController = createAuthController(createAuthService(createUserRepository(db)));
   app.use('/api/auth', createAuthRoutes(authController));
   app.use('/api/events', createEventRoutes(createEventController(createEventService(createEventRepository(db)))));
+  app.use('/api', createBookingRoutes(createBookingController(createBookingService(createBookingRepository(db)))));
   app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok' }));
   app.use(errorHandler);
   return app;
