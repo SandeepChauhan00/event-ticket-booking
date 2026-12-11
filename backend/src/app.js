@@ -6,6 +6,10 @@ const { createAuthService } = require('./services/authService');
 const { createAuthController } = require('./controllers/authController');
 const { createAuthRoutes } = require('./routes/authRoutes');
 const { errorHandler } = require('./middleware/errorHandler');
+const { createEventRepository } = require('./repositories/eventRepository');
+const { createEventService } = require('./services/eventService');
+const { createEventController } = require('./controllers/eventController');
+const { createEventRoutes } = require('./routes/eventRoutes');
 
 function createApp(db) {
   const app = express();
@@ -14,6 +18,7 @@ function createApp(db) {
   app.use(express.json());
   const authController = createAuthController(createAuthService(createUserRepository(db)));
   app.use('/api/auth', createAuthRoutes(authController));
+  app.use('/api/events', createEventRoutes(createEventController(createEventService(createEventRepository(db)))));
   app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok' }));
   app.use(errorHandler);
   return app;

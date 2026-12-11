@@ -1,5 +1,7 @@
 const bcrypt = require('bcryptjs');
 const { httpError } = require('../middleware/errorHandler');
+const jwt = require('jsonwebtoken');
+const { SECRET } = require('../middleware/auth');
 
 function validateRegister({ name, email, password }) {
   if (!name || !String(name).trim()) throw httpError(400, 'VALIDATION_ERROR', 'Name is required.');
@@ -10,6 +12,7 @@ function validateRegister({ name, email, password }) {
 function createAuthService(userRepository) {
   return {
     async register(input) {
+      if ('role' in input) throw httpError(400, 'VALIDATION_ERROR', 'Role cannot be set during registration.');
       validateRegister(input);
       const email = input.email.trim().toLowerCase();
       if (userRepository.findByEmail(email)) throw httpError(409, 'EMAIL_EXISTS', 'An account with this email already exists.');
@@ -20,6 +23,14 @@ function createAuthService(userRepository) {
         if (String(e.code).includes('SQLITE_CONSTRAINT')) throw httpError(409, 'EMAIL_EXISTS', 'An account with this email already exists.');
         throw e;
       }
+    },
+    async login(input) {
+      const email = String(input.email || '').trim().toLowerCase();
+      const user = userRepository.findByEmail(email);
+      if (!user || !(await bcrypt.compare(input.password || '', user.password_hash)))
+        throw httpError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
+      const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, SECRET(), { expiresIn: '1d' });
+      return { token, user: { id: user.id, name: user.name, email: user.email, role: user.role } };
     },
   };
 }
