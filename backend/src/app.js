@@ -1,0 +1,21 @@
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const { createUserRepository } = require('./repositories/userRepository');
+const { createAuthService } = require('./services/authService');
+const { createAuthController } = require('./controllers/authController');
+const { createAuthRoutes } = require('./routes/authRoutes');
+const { errorHandler } = require('./middleware/errorHandler');
+
+function createApp(db) {
+  const app = express();
+  app.use(helmet());
+  app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:5173' }));
+  app.use(express.json());
+  const authController = createAuthController(createAuthService(createUserRepository(db)));
+  app.use('/api/auth', createAuthRoutes(authController));
+  app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok' }));
+  app.use(errorHandler);
+  return app;
+}
+module.exports = { createApp };
