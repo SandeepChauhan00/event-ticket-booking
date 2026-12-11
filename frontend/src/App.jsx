@@ -8,6 +8,12 @@ export default function App() {
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [mode, setMode] = useState('login');
   const [error, setError] = useState('');
+  const [view, setView] = useState('events');
+  const [bookings, setBookings] = useState([]);
+  const [ticketCounts, setTicketCounts] = useState({});
+  const [notice, setNotice] = useState('');
+  const [eventForm, setEventForm] = useState({ code:'', name:'', venue:'', category:'concert', start_time:'', ticket_price:'', seats_available:'' });
+  const [editingId, setEditingId] = useState(null);
 
   const load = async (f = filters) => {
     const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v !== ''));
@@ -23,6 +29,45 @@ export default function App() {
       const data = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: form.email, password: form.password }) });
       localStorage.setItem('token', data.token); localStorage.setItem('user', JSON.stringify(data.user)); setUser(data.user);
     } catch (err) { setError(err.message); }
+  };
+  const loadBookings = async () => { const d = await api('/api/bookings/me'); setBookings(d.bookings); };
+  const book = async (event) => {
+    setError(''); setNotice('');
+    try {
+      const tickets = Number(ticketCounts[event.id] || 1);
+      const d = await api(`/api/events/${event.id}/book`, { method:'POST', body: JSON.stringify({ tickets }) });
+      setNotice(`Booked ${tickets} ticket(s) for ${event.name}. Total ${formatPrice(d.booking.total_price)}.`);
+      await load();
+    } catch(e){ setError(e.message); }
+  };
+  const cancel = async (id) => {
+    setError(''); setNotice('');
+    try { await api(`/api/bookings/${id}/cancel`, { method:'POST' }); setNotice('Booking cancelled. Seats returned.'); await loadBookings(); await load(); }
+    catch(e){ setError(e.message); }
+  };
+  const saveEvent = async (e) => {
+    e.preventDefault(); setError(''); setNotice('');
+    const body = { ...eventForm, start_time: new Date(eventForm.start_time).toISOString(),
+      ticket_price: Math.round(Number(eventForm.ticket_price) * 100), seats_available: Number(eventForm.seats_available) };
+    try {
+      if (editingId) await api(`/api/events/${editingId}`, { method:'PUT', body: JSON.stringify(body) });
+      else await api('/api/events', { method:'POST', body: JSON.stringify(body) });
+      setNotice(editingId ? 'Event updated.' : 'Event created.');
+      setEventForm({ code:'', name:'', venue:'', category:'concert', start_time:'', ticket_price:'', seats_available:'' }); setEditingId(null);
+      await load();
+    } catch(err){ setError(err.message); }
+  };
+  const deleteEvent = async (id) => {
+    setError(''); setNotice('');
+    try { await api(`/api/events/${id}`, { method:'DELETE' }); setNotice('Event deleted.'); await load(); }
+    catch(e){ setError(e.message); }
+  };
+  const addSeats = async (event) => {
+    const seats = Number(window.prompt(`Add how many seats to ${event.name}?`, '10'));
+    if (!seats) return;
+    setError(''); setNotice('');
+    try { await api(`/api/events/${event.id}/add-seats`, { method:'POST', body: JSON.stringify({ seats }) }); setNotice('Seats added.'); await load(); }
+    catch(e){ setError(e.message); }
   };
   const logout = () => { localStorage.removeItem('token'); localStorage.removeItem('user'); setUser(null); setEvents([]); };
 
@@ -47,6 +92,11 @@ export default function App() {
     <main className="min-h-screen bg-slate-950 text-white">
       <header className="max-w-6xl mx-auto flex items-center justify-between p-6">
         <div><h1 className="text-3xl font-bold">Upcoming Events</h1><p className="text-slate-400">Hello, {user.name} ({user.role})</p></div>
+        <div className="flex gap-2">
+          <button onClick={()=>setView('events')} className={`rounded-lg px-4 py-2 border transition ${view==='events'?'border-amber-400 text-amber-300':'border-slate-700 hover:border-amber-400'}`}>Events</button>
+          <button onClick={()=>{setView('bookings'); loadBookings().catch((e)=>setError(e.message));}} className={`rounded-lg px-4 py-2 border transition ${view==='bookings'?'border-amber-400 text-amber-300':'border-slate-700 hover:border-amber-400'}`}>My Bookings</button>
+          {user.role==='admin' && <button onClick={()=>setView('admin')} className={`rounded-lg px-4 py-2 border transition ${view==='admin'?'border-amber-400 text-amber-300':'border-slate-700 hover:border-amber-400'}`}>Admin</button>}
+        </div>
         <button onClick={logout} className="border border-slate-700 rounded-lg px-4 py-2 hover:border-amber-400 hover:text-amber-300 transition">Logout</button>
       </header>
       <section className="max-w-6xl mx-auto px-6">
@@ -57,7 +107,8 @@ export default function App() {
           <button className="bg-amber-400 text-slate-950 font-bold rounded-lg px-4 hover:bg-amber-300 transition">Search</button></div>
         </form>
         {error && <p className="mt-4 text-red-300">{error}</p>}
-        <div className="grid md:grid-cols-3 gap-5 py-8">
+        {notice && <p className="mt-4 text-emerald-300">{notice}</p>}
+        {view !== 'bookings' && <div className="grid md:grid-cols-3 gap-5 py-8">
           {events.map((event)=>(
             <article key={event.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:-translate-y-1 hover:border-amber-400/60 transition shadow-xl">
               <p className="text-amber-300 text-sm font-semibold uppercase tracking-wide">{event.category}</p>
@@ -65,10 +116,52 @@ export default function App() {
               <p className="text-slate-400 mt-2">{event.venue}</p>
               <p className="text-slate-400">{new Date(event.start_time).toLocaleString()}</p>
               <div className="flex justify-between mt-5"><span className="font-bold">{formatPrice(event.ticket_price)}</span><span className="text-slate-300">{event.seats_available} seats left</span></div>
+              <div className="flex gap-2 mt-4">
+                <input type="number" min="1" value={ticketCounts[event.id] || 1} onChange={(e)=>setTicketCounts({...ticketCounts,[event.id]:e.target.value})}
+                  className="w-20 rounded-lg bg-slate-800 p-2 outline-none focus:ring-2 ring-amber-400" aria-label="Tickets" />
+                <button disabled={event.seats_available===0 || new Date(event.start_time) <= new Date()} onClick={()=>book(event)}
+                  className="flex-1 bg-amber-400 text-slate-950 font-bold rounded-lg p-2 hover:bg-amber-300 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                  {event.seats_available===0 ? 'Sold Out' : 'Book'}
+                </button>
+              </div>
+              {user.role==='admin' && view==='admin' && (
+                <div className="flex gap-2 mt-3">
+                  <button onClick={()=>{setEditingId(event.id); setEventForm({code:event.code,name:event.name,venue:event.venue,category:event.category,start_time:event.start_time.slice(0,16),ticket_price:event.ticket_price/100,seats_available:event.seats_available});}} className="flex-1 border border-slate-700 rounded-lg p-2 hover:border-amber-400 transition">Edit</button>
+                  <button onClick={()=>addSeats(event)} className="flex-1 border border-slate-700 rounded-lg p-2 hover:border-amber-400 transition">Add Seats</button>
+                  <button onClick={()=>deleteEvent(event.id)} className="flex-1 border border-red-500/50 text-red-300 rounded-lg p-2 hover:bg-red-500/10 transition">Delete</button>
+                </div>
+              )}
             </article>
           ))}
           {events.length===0 && <p className="text-slate-400">No upcoming events match your search.</p>}
-        </div>
+        </div>}
+        {view==='bookings' && (
+          <div className="py-8 space-y-4">
+            {bookings.map((b)=>(
+              <article key={b.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 hover:border-amber-400/60 transition">
+                <div><h2 className="text-xl font-bold">{b.event_name}</h2>
+                <p className="text-slate-400">{b.venue} · {new Date(b.start_time).toLocaleString()}</p>
+                <p className="text-slate-300">{b.tickets} ticket(s) · {formatPrice(b.total_price)} · <span className={b.status==='confirmed'?'text-emerald-300':'text-red-300'}>{b.status}</span></p></div>
+                {b.status==='confirmed' && new Date(b.start_time) > new Date() &&
+                  <button onClick={()=>cancel(b.id)} className="border border-red-500/50 text-red-300 rounded-lg px-4 py-2 hover:bg-red-500/10 transition">Cancel Booking</button>}
+              </article>
+            ))}
+            {bookings.length===0 && <p className="text-slate-400">You have no bookings yet.</p>}
+          </div>
+        )}
+        {view==='admin' && user.role==='admin' && (
+          <form onSubmit={saveEvent} className="grid md:grid-cols-4 gap-3 bg-slate-900 border border-amber-400/30 rounded-2xl p-5 mb-8">
+            <h2 className="md:col-span-4 text-xl font-bold">{editingId ? 'Update Event' : 'Add Event'}</h2>
+            {['code','name','venue'].map((f)=><input key={f} required placeholder={f[0].toUpperCase()+f.slice(1)} className="rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={eventForm[f]} onChange={(e)=>setEventForm({...eventForm,[f]:e.target.value})} />)}
+            <select className="rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={eventForm.category} onChange={(e)=>setEventForm({...eventForm,category:e.target.value})}>
+              {['concert','conference','sports','theatre'].map((c)=><option key={c} value={c}>{c}</option>)}
+            </select>
+            <input required type="datetime-local" className="rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={eventForm.start_time} onChange={(e)=>setEventForm({...eventForm,start_time:e.target.value})} />
+            <input required type="number" min="0" step="0.01" placeholder="Price (₹)" className="rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={eventForm.ticket_price} onChange={(e)=>setEventForm({...eventForm,ticket_price:e.target.value})} />
+            <input required type="number" min="0" placeholder="Seats" className="rounded-lg bg-slate-800 p-3 outline-none focus:ring-2 ring-amber-400" value={eventForm.seats_available} onChange={(e)=>setEventForm({...eventForm,seats_available:e.target.value})} />
+            <button className="bg-amber-400 text-slate-950 font-bold rounded-lg p-3 hover:bg-amber-300 transition">{editingId ? 'Update' : 'Create'} Event</button>
+          </form>
+        )}
       </section>
     </main>
   );
