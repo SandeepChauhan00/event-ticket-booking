@@ -64,8 +64,10 @@ describe('bookings', () => {
   test('my bookings, price snapshot survives admin price edit', async () => {
     const e = await mkEvent('SNAP-001',10,10000);
     await book(e.id,2);
-    await request(app).put(`/api/events/${e.id}`).set('Authorization',`Bearer ${adminToken}`)
+    const upd = await request(app).put(`/api/events/${e.id}`).set('Authorization',`Bearer ${adminToken}`)
       .send({...e,ticket_price:99999});
+    expect(upd.status).toBe(200);
+    expect(upd.body.event.ticket_price).toBe(99999);
     const mine = await request(app).get('/api/bookings/me').set('Authorization',`Bearer ${userToken}`);
     expect(mine.status).toBe(200);
     expect(mine.body.bookings).toHaveLength(1);
