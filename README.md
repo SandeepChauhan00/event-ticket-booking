@@ -18,7 +18,7 @@ cp .env.example .env        # set JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
 npm install
 npm run seed:admin          # creates the admin from your .env values
 npm run seed:events         # optional demo events
-npm start                   # API on http://localhost:5000
+npm start                   # API (npm run dev also works) on http://localhost:5000
 
 # Frontend (terminal 2)
 cd frontend

@@ -8,7 +8,8 @@
     "test": "jest --runInBand",
     "test:coverage": "jest --runInBand --coverage",
     "seed:admin": "node --env-file-if-exists=.env src/seedAdmin.js",
-    "seed:events": "node --env-file-if-exists=.env src/seedEvents.js"
+    "seed:events": "node --env-file-if-exists=.env src/seedEvents.js",
+    "dev": "node --env-file-if-exists=.env src/server.js"
   },
   "engines": {
     "node": ">=20"
