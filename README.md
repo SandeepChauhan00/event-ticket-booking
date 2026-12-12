@@ -133,6 +133,6 @@ commit followed by the atomic booking implementation commit).
   checking business-rule edge cases, and reviewing external AI suggestions against the brief.
   Suggestions I checked and rejected included WebSockets for real-time seats and JWT refresh
   tokens, because the brief does not require them and they added risk in three days.
-- **Reflection:** Node.js was the first skill I learned, and I am comfortable with it, so I chose it for this project. I gave instructions to AI according to my strategy, and it worked on that plan. I questioned ChatGPT's suggestions because I checked all the security work myself, and I also pushed code myself. I learned that if you know the coding syntax and have built something before, AI is very useful. I also tested the project myself.
+- **Reflection:** Node.js was the first technology I learned, and I am comfortable building with it, so I chose it for this assessment. I directed the AI according to my own strategy and reviewed its output against the brief. I questioned suggestions from ChatGPT rather than accepting them directly, verified the security-sensitive parts myself, and pushed code from my own machine. I learned that AI is most useful when you already understand the syntax and have built similar systems before, because then you can judge whether its suggestions are correct. I also tested the final project myself.
 - Full, unedited AI chat history is in [`prompts/`](prompts/).
   Commits that used AI carry a `Co-authored-by` trailer.
