@@ -127,14 +127,12 @@ commit followed by the atomic booking implementation commit).
 
 ## My AI Usage
 
-<!-- Complete this section honestly before submission. -->
 
 - **Tools used:** Muse (planning, test design, implementation pairing, review of suggestions from other AI tools).
 - **How I used them:** spec-first planning, writing failing tests before implementation,
   checking business-rule edge cases, and reviewing external AI suggestions against the brief.
   Suggestions I checked and rejected included WebSockets for real-time seats and JWT refresh
   tokens, because the brief does not require them and they added risk in three days.
-- **Reflection:** <!-- Write 3-5 lines in your own words: what AI sped up, what you verified
-  yourself, and what you would do differently. -->
+- **Reflection:** Node.js was the first skill I learned, and I am comfortable with it, so I chose it for this project. I gave instructions to AI according to my strategy, and it worked on that plan. I questioned ChatGPT's suggestions because I checked all the security work myself, and I also pushed code myself. I learned that if you know the coding syntax and have built something before, AI is very useful. I also tested the project myself.
 - Full, unedited AI chat history is in [`prompts/`](prompts/).
   Commits that used AI carry a `Co-authored-by` trailer.
