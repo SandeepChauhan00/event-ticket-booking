@@ -4,6 +4,7 @@ describe('validation robustness',()=>{
   beforeEach(async()=>{ db=createDb(':memory:'); app=createApp(db);
     await request(app).post('/api/auth/register').send({name:'U',email:'u@test.com',password:'secret123'});
     token=(await request(app).post('/api/auth/login').send({email:'u@test.com',password:'secret123'})).body.token; });
+  afterEach(()=>db.close());
   test('numeric name/password -> 400 not 500',async()=>{
     expect((await request(app).post('/api/auth/register').send({name:22,email:'two@example.com',password:'pass1234'})).status).toBe(400);
     expect((await request(app).post('/api/auth/register').send({name:'Two',email:'two@example.com',password:123456})).status).toBe(400);

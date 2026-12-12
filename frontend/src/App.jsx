@@ -6,6 +6,7 @@ export default function App() {
   const [events, setEvents] = useState([]);
   const [filters, setFilters] = useState({ name: '', venue: '', category: '', min_price: '', max_price: '', from: '', to: '' });
   const [bookingId, setBookingId] = useState(null);
+  const [lastBooked, setLastBooked] = useState({});
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [mode, setMode] = useState('login');
   const [error, setError] = useState('');
@@ -15,6 +16,7 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [eventForm, setEventForm] = useState({ code:'', name:'', venue:'', category:'concert', start_time:'', ticket_price:'', seats_available:'' });
   const [editingId, setEditingId] = useState(null);
+  const [editingOriginal, setEditingOriginal] = useState(null);
 
   const load = async (f = filters) => {
     const params = { ...f };
@@ -38,7 +40,7 @@ export default function App() {
   };
   const loadBookings = async () => { const d = await api('/api/bookings/me'); setBookings(d.bookings); };
   const book = async (event) => {
-    if (bookingId) return; setBookingId(event.id);
+    if (bookingId || Date.now() - (lastBooked[event.id] || 0) < 1500) return; setBookingId(event.id); setLastBooked({...lastBooked,[event.id]:Date.now()});
     setError(''); setNotice('');
     try {
       const tickets = Number(ticketCounts[event.id] || 1);
@@ -54,7 +56,7 @@ export default function App() {
   };
   const saveEvent = async (e) => {
     e.preventDefault(); setError(''); setNotice('');
-    const body = { ...eventForm, start_time: new Date(eventForm.start_time).toISOString(),
+    const body = { ...eventForm, start_time: editingOriginal && eventForm.start_time === editingOriginal.local ? editingOriginal.iso : new Date(eventForm.start_time).toISOString(),
       ticket_price: Math.round(Number(eventForm.ticket_price) * 100), seats_available: Number(eventForm.seats_available) };
     try {
       if (editingId) await api(`/api/events/${editingId}`, { method:'PUT', body: JSON.stringify(body) });
@@ -97,7 +99,7 @@ export default function App() {
 
   return (
     <main className="min-h-screen bg-slate-950 text-white">
-      <header className="max-w-6xl mx-auto flex items-center justify-between p-6">
+      <header className="max-w-6xl mx-auto flex flex-wrap gap-3 items-center justify-between p-6">
         <div><h1 className="text-3xl font-bold">Upcoming Events</h1><p className="text-slate-400">Hello, {user.name} ({user.role})</p></div>
         <div className="flex gap-2">
           <button onClick={()=>setView('events')} className={`rounded-lg px-4 py-2 border transition ${view==='events'?'border-amber-400 text-amber-300':'border-slate-700 hover:border-amber-400'}`}>Events</button>
@@ -135,7 +137,7 @@ export default function App() {
               </div>
               {user.role==='admin' && view==='admin' && (
                 <div className="flex gap-2 mt-3">
-                  <button onClick={()=>{setEditingId(event.id); setEventForm({code:event.code,name:event.name,venue:event.venue,category:event.category,start_time:new Date(new Date(event.start_time).getTime() - new Date(event.start_time).getTimezoneOffset()*60000).toISOString().slice(0,16),ticket_price:event.ticket_price/100,seats_available:event.seats_available});}} className="flex-1 border border-slate-700 rounded-lg p-2 hover:border-amber-400 transition">Edit</button>
+                  <button onClick={()=>{setEditingId(event.id); setEditingOriginal({ iso: event.start_time, local: new Date(new Date(event.start_time).getTime() - new Date(event.start_time).getTimezoneOffset()*60000).toISOString().slice(0,16) }); setEventForm({code:event.code,name:event.name,venue:event.venue,category:event.category,start_time:new Date(new Date(event.start_time).getTime() - new Date(event.start_time).getTimezoneOffset()*60000).toISOString().slice(0,16),ticket_price:event.ticket_price/100,seats_available:event.seats_available});}} className="flex-1 border border-slate-700 rounded-lg p-2 hover:border-amber-400 transition">Edit</button>
                   <button onClick={()=>addSeats(event)} className="flex-1 border border-slate-700 rounded-lg p-2 hover:border-amber-400 transition">Add Seats</button>
                   <button onClick={()=>deleteEvent(event.id)} className="flex-1 border border-red-500/50 text-red-300 rounded-lg p-2 hover:bg-red-500/10 transition">Delete</button>
                 </div>
