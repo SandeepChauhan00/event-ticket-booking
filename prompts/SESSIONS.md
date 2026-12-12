@@ -1,12 +1,9 @@
 # AI sessions used on this assessment
 
-Full, unedited exports of each session below belong in this folder.
-Only credentials, personal information, and local file paths may be redacted.
-
-| File to add | Tool | What it covered |
+| Session | Tool | Evidence |
 | --- | --- | --- |
-| `claude-session.md` | Muse | Planning, spec, test-first implementation of every slice, reviewer-weakness fixes, screenshots in README |
-| `external-reviews.md` | Other AI tools | Design reviews of the booking/cancel/search approach, including suggestions that were checked and rejected (WebSockets, JWT refresh tokens, failed_bookings table) |
-| `codex-session.md` | Codex (if used) | Setup bundle attempt that was reviewed and not used |
+| Assessment reviews | ChatGPT | Original unedited conversation: https://chatgpt.com/share/6b1ceb17-1024-83ec-a65d-cbfb3fcdb8cf (also in `chatgpt-reviews.md`) |
+| Planning, test-first implementation, reviewer-weakness fixes | Muse | No share/export option is available in the app used, so the original transcript cannot be exported. AI use is disclosed in every AI-assisted commit (`Co-authored-by` trailer) and in the README "My AI Usage" section. |
+| External design reviews pasted into the Muse session | Other AI tools | Suggestions, including rejected ones (WebSockets, JWT refresh tokens), are described in the README "My AI Usage" section. |
 
-Commits made with AI help carry a `Co-authored-by` trailer.
+Only credentials, personal information, and local file paths may be redacted from chat history.
