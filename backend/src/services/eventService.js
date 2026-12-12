@@ -1,6 +1,6 @@
 const { httpError } = require('../middleware/errorHandler');
 function validateEvent(e) {
-  for (const f of ['code','name','venue','category','start_time']) if (!e[f] || !String(e[f]).trim()) throw httpError(400,'VALIDATION_ERROR',`${f} is required.`);
+  for (const f of ['code','name','venue','category','start_time']) if (typeof e[f] !== 'string' || !e[f].trim()) throw httpError(400,'VALIDATION_ERROR',`${f} is required.`);
   if (Number.isNaN(Date.parse(e.start_time))) throw httpError(400,'VALIDATION_ERROR','start_time must be a valid date-time.');
   if (!Number.isInteger(e.ticket_price) || e.ticket_price < 0) throw httpError(400,'VALIDATION_ERROR','ticket_price must be a non-negative integer (paise).');
   if (e.seats_available !== undefined && (!Number.isInteger(e.seats_available) || e.seats_available < 0)) throw httpError(400,'VALIDATION_ERROR','seats_available must be a non-negative whole number.');
@@ -8,6 +8,7 @@ function validateEvent(e) {
 const nowIso = () => new Date().toISOString();
 function parseSearch(q) {
   const filters = {};
+  for (const [k,v] of Object.entries(q)) if (typeof v !== 'string') throw httpError(400,'VALIDATION_ERROR',`${k} must be a single value.`);
   for (const f of ['name','venue','category']) if (q[f]) filters[f] = q[f];
   for (const f of ['from','to']) if (q[f]) {
     if (Number.isNaN(Date.parse(q[f]))) throw httpError(400,'VALIDATION_ERROR',`${f} must be a valid date-time.`);

@@ -4,9 +4,9 @@ const jwt = require('jsonwebtoken');
 const { SECRET } = require('../middleware/auth');
 
 function validateRegister({ name, email, password }) {
-  if (!name || !String(name).trim()) throw httpError(400, 'VALIDATION_ERROR', 'Name is required.');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email || '')) throw httpError(400, 'VALIDATION_ERROR', 'A valid email is required.');
-  if (!password || password.length < 6) throw httpError(400, 'VALIDATION_ERROR', 'Password must be at least 6 characters.');
+  if (typeof name !== 'string' || !name.trim()) throw httpError(400, 'VALIDATION_ERROR', 'Name is required.');
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw httpError(400, 'VALIDATION_ERROR', 'A valid email is required.');
+  if (typeof password !== 'string' || password.length < 6) throw httpError(400, 'VALIDATION_ERROR', 'Password must be at least 6 characters.');
 }
 
 function createAuthService(userRepository) {
@@ -25,9 +25,9 @@ function createAuthService(userRepository) {
       }
     },
     async login(input) {
-      const email = String(input.email || '').trim().toLowerCase();
+      const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
       const user = userRepository.findByEmail(email);
-      if (!user || !(await bcrypt.compare(input.password || '', user.password_hash)))
+      if (!user || !(await bcrypt.compare(typeof input.password === 'string' ? input.password : '', user.password_hash)))
         throw httpError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
       const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, SECRET(), { expiresIn: '1d' });
       return { token, user: { id: user.id, name: user.name, email: user.email, role: user.role } };

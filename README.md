@@ -5,7 +5,7 @@ Software Craftsperson Apprenticeship kata.
 
 **Backend:** Node.js + Express + SQLite (better-sqlite3, WAL mode)
 **Frontend:** React + Tailwind CSS (Vite)
-**Tests:** Jest + Supertest — 22 tests
+**Tests:** Jest + Supertest — 25 tests
 
 ## Quick start for reviewers
 
@@ -27,7 +27,7 @@ npm run dev                 # app on http://localhost:5173
 
 # Tests
 cd backend
-npm test                    # 22 tests
+npm test                    # 25 tests
 npm run test:coverage       # coverage report
 ```
 
@@ -115,9 +115,9 @@ Errors use one format: `{ "success": false, "error": { "code": "...", "message":
 ## Test report
 
 ```
-Test Suites: 5 passed, 5 total
-Tests:       22 passed, 22 total
-Coverage:    92.23% statements, 78.78% branches, 97.05% functions, 98.26% lines
+Test Suites: 6 passed, 6 total
+Tests:       25 passed, 25 total
+Coverage:    91.87% statements, 80.11% branches, 97.10% functions, 98.29% lines
 ```
 
 Run `npm run test:coverage` in `backend/` to reproduce. Tests were written
